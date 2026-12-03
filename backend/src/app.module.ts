@@ -1,0 +1,49 @@
+
+import { Module } from '@nestjs/common';
+import { createObserveModule } from '@nestjs/observe';
+
+import { AppController } from './app.controller';
+import { AppService } from './app.service';
+import { PrismaModule } from './prisma/prisma.module';
+import { AuthModule } from './auth/auth.module';
+import { CoursesModule } from './courses/courses.module';
+import { CategoriesModule } from './categories/categories.module';
+import { LessonsModule } from './lessons/lessons.module';
+import { EnrollmentsModule } from './enrollments/enrollments.module';
+import { ReviewsModule } from './reviews/reviews.module';
+import { UsersModule } from './users/users.module';
+import { UploadsModule } from './uploads/uploads.module';
+import { PaymentsModule } from './payments/payments.module';
+import { NotificationsModule } from './notifications/notifications.module';
+import { RedisModule } from './redis/redis.module';
+import { HealthModule } from './health/health.module';
+
+export const { ObserveModule, ObserveInstrument } = createObserveModule();
+
+@Module({
+  imports: [
+    ObserveModule.forRoot({
+      appKey: process.env.OBSERVE_APP_KEY ?? 'YOUR_APP_KEY',
+      appSecret: process.env.OBSERVE_APP_SECRET ?? 'YOUR_APP_SECRET',
+      serviceId: 'backend',
+    }),
+
+    PrismaModule,
+    AuthModule,
+    CoursesModule,
+    CategoriesModule,
+    LessonsModule,
+    EnrollmentsModule,
+    ReviewsModule,
+    UsersModule,
+    UploadsModule,
+    PaymentsModule,
+    NotificationsModule,
+    RedisModule,
+    HealthModule
+  ],
+
+  controllers: [AppController],
+  providers: [AppService],
+})
+export class AppModule {}

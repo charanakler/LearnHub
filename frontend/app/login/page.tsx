@@ -1,0 +1,2 @@
+import LoginForm from '../../components/login-form';
+export default function LoginPage() { return <main className="auth-page"><div className="auth-intro"><p className="eyebrow">WELCOME BACK</p><h1>Keep your<br/><em>momentum.</em></h1><p>Pick up where you left off and keep building the skills that matter.</p></div><div className="auth-panel"><h2>Log in</h2><p>Access your courses and progress.</p><LoginForm /></div></main>; }

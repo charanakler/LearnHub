@@ -1,0 +1,11 @@
+*.pptx
+*.ppt
+create-learnhub-presentation.ps1
+~$*
+.env
+.env.*
+!.env.example
+node_modules/
+.next/
+dist/
+build/
