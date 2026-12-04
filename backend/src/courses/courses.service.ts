@@ -121,6 +121,7 @@ export class CoursesService {
           title: dto.lessonTitle,
           description: dto.lessonDescription,
           content: dto.lessonContent,
+          videoUrl: dto.videoUrl,
           order: dto.lessonOrder,
         },
       });
@@ -142,6 +143,7 @@ export class CoursesService {
     filters: {
       search?: string;
       categoryId?: string;
+      instructorId?: string;
       minPrice?: number;
       maxPrice?: number;
     } = {},
@@ -164,6 +166,9 @@ export class CoursesService {
         status: 'PUBLISHED',
         ...(filters.categoryId
           ? { categoryId: filters.categoryId }
+          : {}),
+        ...(filters.instructorId
+          ? { instructorId: filters.instructorId }
           : {}),
         ...(filters.search
           ? {

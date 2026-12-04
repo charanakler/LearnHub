@@ -12,14 +12,15 @@ const uploadDirectory = join(process.cwd(), 'uploads');
 mkdirSync(uploadDirectory, { recursive: true });
 
 @Controller('uploads')
-@UseGuards(JwtAuthGuard)
 export class UploadsController {
   @Get(':filename')
+  @UseGuards(JwtAuthGuard)
   get(@Param('filename') filename: string, @Res() res: Response) {
     return res.sendFile(filename, { root: uploadDirectory });
   }
 
   @Post()
+  @UseGuards(JwtAuthGuard)
   @UseInterceptors(FileInterceptor('file', {
     storage: diskStorage({ destination: uploadDirectory, filename: (_req: any, file: any, cb: any) => cb(null, `${randomUUID()}${extname(file.originalname).toLowerCase()}`) }),
     limits: { fileSize: 50 * 1024 * 1024 },

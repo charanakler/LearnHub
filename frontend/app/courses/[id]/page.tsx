@@ -2,12 +2,16 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
+import LessonVideoPlayer from "../../../components/lesson-video-player";
 import {
   api,
+  getLessonVideoEmbedUrl,
   getCourses,
   getToken,
+  getStoredUser,
   type Course,
   type Lesson,
+  type LiveClass,
 } from "../../../lib/api";
 
 function CourseDetailContent() {
@@ -15,24 +19,55 @@ function CourseDetailContent() {
   const router = useRouter();
   const [course, setCourse] = useState<Course | null>(null);
   const [lessons, setLessons] = useState<Lesson[]>([]);
+  const [openLessonId, setOpenLessonId] = useState<string | null>(null);
+  const [liveClasses, setLiveClasses] = useState<LiveClass[]>([]);
+  const [liveClassesError, setLiveClassesError] = useState("");
   const [enrolled, setEnrolled] = useState(false);
+  const [viewer] = useState<ReturnType<typeof getStoredUser>>(getStoredUser);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     getCourses()
-      .then((items) => setCourse(items.find((item) => item.id === id) ?? null))
+      .then((items) => {
+        const matchedCourse = items.find((item) => item.id === id) ?? null;
+        setCourse(matchedCourse);
+        if (
+          getToken() &&
+          matchedCourse &&
+          !matchedCourse.isDemo &&
+          viewer?.id === matchedCourse.instructor?.id
+        ) {
+          api<LiveClass[]>(`/live-classes/course/${id}`)
+            .then(setLiveClasses)
+            .catch((cause) =>
+              setLiveClassesError(
+                cause instanceof Error ? cause.message : "Unable to load live classes",
+              ),
+            );
+        }
+      })
       .catch(() => setMessage("Unable to load this course"));
     api<Lesson[]>(`/lessons/course/${id}`)
       .then(setLessons)
       .catch(() => undefined);
     if (getToken()) {
       api<{ course: Course }[]>("/me/courses")
-        .then((items) =>
-          setEnrolled(items.some((item) => item.course.id === id)),
-        )
+        .then((items) => {
+          const isEnrolled = items.some((item) => item.course.id === id);
+          setEnrolled(isEnrolled);
+          if (isEnrolled) {
+            api<LiveClass[]>(`/live-classes/course/${id}`)
+              .then(setLiveClasses)
+              .catch((cause) =>
+                setLiveClassesError(
+                  cause instanceof Error ? cause.message : "Unable to load live classes",
+                ),
+              );
+          }
+        })
         .catch(() => setEnrolled(false));
     }
-  }, [id]);
+  }, [id, viewer?.id]);
   if (!course)
     return (
       <main className="empty-state page-shell">
@@ -42,6 +77,7 @@ function CourseDetailContent() {
         </Link>
       </main>
     );
+  const isCourseOwner = Boolean(viewer && viewer.id === course.instructor?.id);
   const enroll = async () => {
     if (!getToken()) {
       router.push("/login");
@@ -61,6 +97,10 @@ function CourseDetailContent() {
         setMessage("Dummy payment confirmed. You are enrolled.");
       }
       setEnrolled(true);
+      const scheduledClasses = await api<LiveClass[]>(
+        `/live-classes/course/${course.id}`,
+      );
+      setLiveClasses(scheduledClasses);
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Unable to enroll");
     } finally {
@@ -97,22 +137,127 @@ function CourseDetailContent() {
             </div>
           </div>
           <div className="lesson-list">
-            {lessons.map((lesson, index) => (
-              <div className="lesson-row" key={lesson.id}>
-                <span>{String(index + 1).padStart(2, "0")}</span>
-                <div>
-                  <h3>{lesson.title}</h3>
-                  <p>
-                    {lesson.description ??
-                      "A focused lesson designed to help you practice."}
-                  </p>
+            {lessons.map((lesson, index) => {
+              const videoEmbedUrl = getLessonVideoEmbedUrl(
+                lesson.videoUrl,
+                course.category?.name,
+                course.title,
+              );
+              const isOpen = openLessonId === lesson.id;
+              return (
+                <div className="lesson-row" key={lesson.id}>
+                  <span>{String(index + 1).padStart(2, "0")}</span>
+                  <button
+                    className="lesson-row-toggle"
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() =>
+                      setOpenLessonId(isOpen ? null : lesson.id)
+                    }
+                  >
+                    <h3>{lesson.title}</h3>
+                    <p>
+                      {lesson.description ??
+                        "A focused lesson designed to help you practice."}
+                    </p>
+                  </button>
+                  <button
+                    className="lesson-row-expand"
+                    type="button"
+                    aria-label={`${isOpen ? "Close" : "Open"} ${lesson.title}`}
+                    aria-expanded={isOpen}
+                    onClick={() =>
+                      setOpenLessonId(isOpen ? null : lesson.id)
+                    }
+                  >
+                    <b aria-hidden="true">{isOpen ? "−" : "→"}</b>
+                  </button>
+                  {isOpen && (
+                    <div className="lesson-expanded">
+                      {videoEmbedUrl ? (
+                      <div className="lesson-video-frame">
+                        <iframe
+                          src={videoEmbedUrl}
+                          title={`${lesson.title} video`}
+                          loading="lazy"
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                          allowFullScreen
+                        />
+                      </div>
+                      ) : lesson.videoUrl ? (
+                        <LessonVideoPlayer
+                          videoUrl={lesson.videoUrl}
+                          title={`${lesson.title} video`}
+                        />
+                      ) : (
+                        <p className="empty-copy">No video is available for this lesson yet.</p>
+                      )}
+                      {lesson.content && (
+                        <p className="lesson-content">{lesson.content}</p>
+                      )}
+                    </div>
+                  )}
                 </div>
-                <b>→</b>
-              </div>
-            ))}
+              );
+            })}
           </div>
+          <section className="live-classes-section">
+            <div className="section-title">
+              <div>
+                <p className="eyebrow">LIVE CLASSES</p>
+                <h2>Learn together.</h2>
+              </div>
+            </div>
+            {enrolled || isCourseOwner ? (
+              liveClassesError ? (
+                <p className="form-error">{liveClassesError}</p>
+              ) : liveClasses.length ? (
+                <div className="live-class-list">
+                  {liveClasses.map((liveClass) => (
+                    <article className="live-class-card" key={liveClass.id}>
+                      <div>
+                        <p className="eyebrow">
+                          {new Date(liveClass.scheduledAt).toLocaleString()}
+                        </p>
+                        <h3>{liveClass.title}</h3>
+                        {liveClass.description && <p>{liveClass.description}</p>}
+                        {liveClass.duration && <span>{liveClass.duration} minutes</span>}
+                      </div>
+                      {isCourseOwner ? null : (
+                        <a className="button button-dark" href={liveClass.meetingUrl} target="_blank" rel="noreferrer">
+                          Join class ↗
+                        </a>
+                      )}
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <p className="empty-copy">No live classes have been scheduled yet.</p>
+              )
+            ) : getToken() ? (
+              <p className="empty-copy">Enroll in this course to view its live classes.</p>
+            ) : (
+              <p className="empty-copy">
+                <Link className="text-link" href="/login">Sign in</Link> and enroll in this course to view its live classes.
+              </p>
+            )}
+          </section>
         </section>
-        {enrolled && (
+        {isCourseOwner ? (
+          <aside className="enroll-card">
+            <p className="eyebrow">YOUR COURSE</p>
+            <strong>Course owner</strong>
+            <p>
+              This is your course. Students can purchase it from the catalog.
+            </p>
+            <Link
+              className="button button-dark button-large"
+              href={`/teach/courses/${course.id}`}
+            >
+              Manage lessons <span>â†—</span>
+            </Link>
+          </aside>
+        ) : enrolled ? (
           <aside className="enroll-card">
             <p className="eyebrow">YOUR COURSE</p>
             <strong>Already enrolled</strong>
@@ -121,8 +266,8 @@ function CourseDetailContent() {
               Open my learning <span>â†—</span>
             </Link>
           </aside>
-        )}
-        {!enrolled && (
+        ) : null}
+        {!isCourseOwner && !enrolled && (
           <aside className="enroll-card">
             <p className="eyebrow">READY WHEN YOU ARE</p>
             <strong>

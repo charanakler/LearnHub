@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Fragment } from "react";
 import { useEffect, useMemo, useState } from "react";
 import {
   api,
@@ -429,7 +430,19 @@ export default function AdminPage() {
                 </tr>
               </thead>
               <tbody>
-                {users.map((user) => (
+                {(["STUDENT", "INSTRUCTOR", "ADMIN"] as const).map((role) => {
+                  const roleUsers = users.filter((user) => user.role === role);
+                  const roleLabel = role === "STUDENT" ? "Students" : role === "INSTRUCTOR" ? "Instructors" : "Admins";
+
+                  return (
+                    <Fragment key={role}>
+                      <tr className={`admin-people-section admin-people-${role.toLowerCase()}`}>
+                        <td colSpan={4}>
+                          <strong>{roleLabel}</strong>
+                          <span>{roleUsers.length} people</span>
+                        </td>
+                      </tr>
+                      {roleUsers.map((user) => (
                   <tr key={user.id}>
                     <td>
                       <strong>
@@ -482,7 +495,10 @@ export default function AdminPage() {
                       </button>
                     </td>
                   </tr>
-                ))}
+                      ))}
+                    </Fragment>
+                  );
+                })}
               </tbody>
             </table>
           </div>

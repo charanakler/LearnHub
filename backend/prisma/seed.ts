@@ -122,6 +122,24 @@ const catalog = [
   },
   {
     category: {
+      name: 'Quantitative Aptitude',
+      description: 'Build speed and accuracy with practical quantitative problem-solving.',
+    },
+    title: 'Quantitative Aptitude: Percentages',
+    thumbnail: 'https://images.unsplash.com/photo-1509228468518-180dd4864904?auto=format&fit=crop&w=1200&q=85',
+    description: 'Practice percentage questions commonly used in aptitude tests, with a worked example and a short video lesson.',
+    price: 0,
+    lessons: [
+      [
+        'Solving percentage problems',
+        'Learn how to find a percentage of a quantity and apply the method to discounts.',
+        'https://www.youtube.com/watch?v=d1oNF88SAgg',
+        'Worked example: A jacket costs ₹1,500 and is discounted by 20%. Convert 20% to 0.20, then calculate 1,500 × 0.20 = ₹300 discount. Subtract the discount from the original price: ₹1,500 − ₹300 = ₹1,200 sale price. Try the same steps with a 15% discount on ₹2,000.',
+      ],
+    ],
+  },
+  {
+    category: {
       name: 'Productivity',
       description: 'Create sustainable systems for focused work.',
     },
@@ -203,11 +221,12 @@ async function main() {
 
     await prisma.lesson.deleteMany({ where: { courseId: course.id } });
     await prisma.lesson.createMany({
-      data: item.lessons.map(([title, description], index) => ({
+      data: item.lessons.map(([title, description, videoUrl, content], index) => ({
         courseId: course.id,
         title,
         description,
-        content: `In this lesson, you will explore ${title.toLowerCase()} and leave with a practical next step.`,
+        videoUrl,
+        content: content ?? `In this lesson, you will explore ${title.toLowerCase()} and leave with a practical next step.`,
         order: index + 1,
       })),
     });

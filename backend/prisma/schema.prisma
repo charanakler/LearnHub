@@ -38,6 +38,7 @@ model User {
   updatedAt    DateTime @updatedAt
 
   courses      Course[]     @relation("InstructorCourses")
+  liveClasses  LiveClass[]  @relation("InstructorLiveClasses")
   enrollments  Enrollment[]
   lessonProgress LessonProgress[]
   reviews      Review[]
@@ -74,6 +75,25 @@ model Course {
   enrollments  Enrollment[]
   reviews      Review[]
   payments     Payment[]
+  liveClasses  LiveClass[]
+}
+
+model LiveClass {
+  id           String   @id @default(uuid())
+  title        String
+  description  String?
+  meetingUrl   String
+  scheduledAt  DateTime
+  duration     Int?
+  courseId     String
+  instructorId String
+  createdAt    DateTime @default(now())
+
+  course       Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  instructor   User   @relation("InstructorLiveClasses", fields: [instructorId], references: [id], onDelete: Cascade)
+
+  @@index([courseId, scheduledAt])
+  @@index([instructorId, scheduledAt])
 }
 
 model Lesson {

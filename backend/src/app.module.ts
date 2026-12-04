@@ -17,6 +17,8 @@ import { PaymentsModule } from './payments/payments.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { RedisModule } from './redis/redis.module';
 import { HealthModule } from './health/health.module';
+import { InstructorsModule } from './instructors/instructors.module';
+import { LiveClassesModule } from './live-classes/live-classes.module';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -40,7 +42,9 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     PaymentsModule,
     NotificationsModule,
     RedisModule,
-    HealthModule
+    HealthModule,
+    InstructorsModule,
+    LiveClassesModule
   ],
 
   controllers: [AppController],

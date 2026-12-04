@@ -33,6 +33,11 @@ export type Category = Prisma.CategoryModel
  */
 export type Course = Prisma.CourseModel
 /**
+ * Model LiveClass
+ * 
+ */
+export type LiveClass = Prisma.LiveClassModel
+/**
  * Model Lesson
  * 
  */

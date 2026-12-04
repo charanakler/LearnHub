@@ -76,7 +76,7 @@ export default function TeachPage() {
         <h2>Your course is live.</h2>
         <p>Students can now find it in the catalog.</p>
         <div className="course-success-actions">
-          <Link className="button button-dark" href="/courses">View course list ↗</Link>
+          <Link className="button button-dark" href="/teach/manage">View my courses ↗</Link>
           <Link className="button button-outline" href="/teach/create">Add another course +</Link>
         </div>
       </main>

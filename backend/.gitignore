@@ -79,3 +79,13 @@ out/
 
 # Temporary Office files
 ~$*
+
+# Ignore all PowerPoint files
+*.pptx
+*.ppt
+
+# Ignore presentation script
+create-learnhub-presentation.ps1
+
+# Temporary Office files
+~$*

@@ -54,6 +54,7 @@ export const ModelName = {
   User: 'User',
   Category: 'Category',
   Course: 'Course',
+  LiveClass: 'LiveClass',
   Lesson: 'Lesson',
   Enrollment: 'Enrollment',
   LessonProgress: 'LessonProgress',
@@ -119,6 +120,21 @@ export const CourseScalarFieldEnum = {
 } as const
 
 export type CourseScalarFieldEnum = (typeof CourseScalarFieldEnum)[keyof typeof CourseScalarFieldEnum]
+
+
+export const LiveClassScalarFieldEnum = {
+  id: 'id',
+  title: 'title',
+  description: 'description',
+  meetingUrl: 'meetingUrl',
+  scheduledAt: 'scheduledAt',
+  duration: 'duration',
+  courseId: 'courseId',
+  instructorId: 'instructorId',
+  createdAt: 'createdAt'
+} as const
+
+export type LiveClassScalarFieldEnum = (typeof LiveClassScalarFieldEnum)[keyof typeof LiveClassScalarFieldEnum]
 
 
 export const LessonScalarFieldEnum = {

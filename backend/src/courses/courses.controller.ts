@@ -51,10 +51,11 @@ export class CoursesController {
 
   // GET ALL COURSES
   @Get()
-  getAllCourses(@Query() query: { search?: string; categoryId?: string; minPrice?: string; maxPrice?: string }) {
+  getAllCourses(@Query() query: { search?: string; categoryId?: string; instructorId?: string; minPrice?: string; maxPrice?: string }) {
     return this.coursesService.getAllCourses({
       search: query.search,
       categoryId: query.categoryId,
+      instructorId: query.instructorId,
       minPrice: query.minPrice === undefined ? undefined : Number(query.minPrice),
       maxPrice: query.maxPrice === undefined ? undefined : Number(query.maxPrice),
     });

@@ -25,7 +25,18 @@ export class EnrollmentsService {
   async myCourses(studentId: string) {
     const enrollments = await this.prisma.enrollment.findMany({
       where: { studentId }, orderBy: { enrolledAt: 'desc' },
-      include: { course: { include: { category: true, instructor: { select: { id: true, firstName: true, lastName: true } }, lessons: { select: { id: true } } } } },
+      include: {
+        course: {
+          include: {
+            category: true,
+            instructor: { select: { id: true, firstName: true, lastName: true } },
+            lessons: {
+              select: { id: true, title: true, description: true, videoUrl: true, order: true },
+              orderBy: { order: 'asc' },
+            },
+          },
+        },
+      },
     });
 
     return Promise.all(enrollments.map(async (enrollment) => {
@@ -33,10 +44,8 @@ export class EnrollmentsService {
         where: { studentId, lesson: { courseId: enrollment.courseId } },
       });
       const totalLessons = enrollment.course.lessons.length;
-      const { lessons: _lessons, ...course } = enrollment.course;
       return {
         ...enrollment,
-        course,
         progress: {
           completedLessons,
           totalLessons,

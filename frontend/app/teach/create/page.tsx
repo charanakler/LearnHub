@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, API_URL, getCategories, uploadFile, type Category } from "../../../lib/api";
+import LessonVideoPlayer from "../../../components/lesson-video-player";
 
 export default function CreateCoursePage() {
   const [categories, setCategories] = useState<Category[]>([]);
@@ -14,12 +15,14 @@ export default function CreateCoursePage() {
     categoryId: "",
     lessonTitle: "",
     lessonContent: "",
+    lessonVideoUrl: "",
   });
   const [publishNow, setPublishNow] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState<"draft" | "published" | null>(null);
   const [imageBusy, setImageBusy] = useState(false);
+  const [videoBusy, setVideoBusy] = useState(false);
 
   useEffect(() => {
     getCategories()
@@ -39,6 +42,22 @@ export default function CreateCoursePage() {
     catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to upload image"); }
     finally { setImageBusy(false); }
   };
+  const selectLessonVideo = async (file?: File) => {
+    if (!file) return;
+    setVideoBusy(true);
+    setError("");
+    try {
+      const result = await uploadFile<{ path: string; mimeType: string }>(file);
+      if (!result.mimeType.startsWith("video/")) {
+        throw new Error("Choose a video file.");
+      }
+      update("lessonVideoUrl", `${API_URL}${result.path}`);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to upload lesson video");
+    } finally {
+      setVideoBusy(false);
+    }
+  };
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setBusy(true);
@@ -56,6 +75,7 @@ export default function CreateCoursePage() {
             categoryId: form.categoryId,
             lessonTitle: form.lessonTitle,
             lessonContent: form.lessonContent,
+            videoUrl: form.lessonVideoUrl || undefined,
             lessonOrder: 1,
           }),
         },
@@ -85,7 +105,7 @@ export default function CreateCoursePage() {
             : "You can add more lessons and publish it when it is ready."}
         </p>
         <div className="course-success-actions">
-          <Link className="button button-dark" href="/courses">View course list ↗</Link>
+          <Link className="button button-dark" href="/teach/manage">View my courses ↗</Link>
           <Link className="button button-outline" href="/teach/create">Add another course +</Link>
         </div>
       </main>
@@ -181,6 +201,18 @@ export default function CreateCoursePage() {
               placeholder="Give learners a clear first step…"
             />
           </label>
+          <label>
+            Lesson video <span className="field-hint">Optional - upload a video file (50 MB max)</span>
+            <input
+              type="file"
+              accept="video/*"
+              onChange={(event) => selectLessonVideo(event.target.files?.[0])}
+            />
+          </label>
+          {videoBusy && <p className="field-hint">Uploading video...</p>}
+          {form.lessonVideoUrl && (
+            <LessonVideoPlayer videoUrl={form.lessonVideoUrl} title={`${form.lessonTitle || "Lesson"} preview`} />
+          )}
         </div>
         <label className="checkbox-row">
           <input
@@ -191,7 +223,7 @@ export default function CreateCoursePage() {
           Publish immediately when saved
         </label>
         {error && <p className="form-error">{error}</p>}
-        <button className="button button-dark button-large" disabled={busy}>
+        <button className="button button-dark button-large" disabled={busy || imageBusy || videoBusy}>
           {busy ? "Saving…" : publishNow ? "Publish course" : "Save draft"}{" "}
           <span>↗</span>
         </button>
